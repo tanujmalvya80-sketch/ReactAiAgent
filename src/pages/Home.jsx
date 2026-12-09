@@ -1,6 +1,7 @@
 
 import React from 'react'
 import {useNavigate} from 'react-router-dom'
+import robotImage from '../assets/ai-generated-small-ai-robot-character-png.webp'
 
 export default function Home() {
   const navigate = useNavigate()
@@ -43,7 +44,7 @@ export default function Home() {
           <div className="absolute w-64 h-64 md:w-80 md:h-80 rounded-full bg-blue-400/20 blur-[90px]"></div>
 
           <img
-            src="src/assets/ai-generated-small-ai-robot-character-png.webp"
+            src={robotImage}
             alt="AI Assistant Robot"
             className="relative z-10 w-64 md:w-80 lg:w-[390px] h-auto object-contain drop-shadow-[0_15px_25px_rgba(59,130,246,0.15)] hover:scale-105 transition-transform duration-500"
           />
