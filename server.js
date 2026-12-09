@@ -3,7 +3,8 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, isAbsolute, relative, resolve, sep } from "node:path";
 import { createGroq } from "@ai-sdk/groq";
-import { generateText } from "ai";
+import { generateText, Output } from "ai";
+import { z } from "zod";
 
 const apiKey = process.env.GROQ_API_KEY;
 if (!apiKey) {
@@ -13,6 +14,22 @@ if (!apiKey) {
 const groq = createGroq({ apiKey });
 const distDirectory = resolve("dist");
 const maxBodyBytes = 8192;
+const roadmapSchema = z
+  .object({
+    Greetings: z.string(),
+    Title: z.string(),
+    Description: z.string(),
+    Steps: z.array(
+      z
+        .object({
+          Stepheading: z.string(),
+          Stepbody: z.string(),
+          ResourcesName: z.string(),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
 
 const systemPrompt = `
 Your job is to create a beginner-friendly learning roadmap based on the user's query.
@@ -84,24 +101,6 @@ async function readJsonBody(request) {
   }
 }
 
-function isRoadmap(value) {
-  return (
-    value &&
-    typeof value.Greetings === "string" &&
-    typeof value.Title === "string" &&
-    typeof value.Description === "string" &&
-    Array.isArray(value.Steps) &&
-    value.Steps.length >= 5 &&
-    value.Steps.every(
-      (step) =>
-        step &&
-        typeof step.Stepheading === "string" &&
-        typeof step.Stepbody === "string" &&
-        typeof step.ResourcesName === "string",
-    )
-  );
-}
-
 async function handleRoadmap(request, response) {
   let body;
   try {
@@ -125,16 +124,19 @@ async function handleRoadmap(request, response) {
   }
 
   try {
-    const { text } = await generateText({
+    const { output: roadmap } = await generateText({
       model: groq("openai/gpt-oss-20b"),
-      prompt: `${systemPrompt}\n\nUSER QUESTION:\n${body.question.trim()}`,
+      output: Output.object({ schema: roadmapSchema }),
+      maxOutputTokens: 2000,
+      providerOptions: {
+        groq: {
+          structuredOutputs: true,
+          strictJsonSchema: true,
+        },
+      },
+      system: systemPrompt,
+      prompt: body.question.trim(),
     });
-    const roadmap = JSON.parse(text);
-
-    if (!isRoadmap(roadmap)) {
-      sendJson(response, 502, { error: "Ada returned an invalid roadmap. Please try again." });
-      return;
-    }
 
     sendJson(response, 200, { roadmap });
   } catch (error) {
