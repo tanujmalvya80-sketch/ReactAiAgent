@@ -7,18 +7,22 @@ import { BookOpen } from "lucide-react";
 export default function Ada() {
   let [output, setOutput] = useState("");
   let [loading, setLoading] = useState(false);
+  let [error, setError] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    let prompt = e.target.Input.value;
+    const prompt = new FormData(e.currentTarget).get("Input");
     setLoading(true);
-    let res = await adaAi(prompt);
+    setError("");
 
-    const data = typeof res === "string" ? JSON.parse(res) : res;
-
-    setOutput(data);
-
-    setLoading(false);
+    try {
+      const roadmap = await adaAi(prompt);
+      setOutput(roadmap);
+    } catch (requestError) {
+      setError(requestError.message || "Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleKeyDown = (e) => {
@@ -80,7 +84,7 @@ export default function Ada() {
         </div>
 
         {/* AI Output Box */}
-        {(loading || output) && (
+        {(loading || output || error) && (
           <div className="bg-gray-50 border border-gray-200 rounded-2xl p-6 shadow-sm">
             <div className="flex items-center gap-2 mb-4">
               <span className="w-2 h-2 rounded-full bg-yellow-400"></span>
@@ -92,6 +96,8 @@ export default function Ada() {
 
             {loading ? (
               <p className="text-gray-500">Ada is thinking...</p>
+            ) : error ? (
+              <p className="text-red-600" role="alert">{error}</p>
             ) : output ? (
               <div className="space-y-5">
                 <h3 className="text-gray-600">{output.Greetings}</h3>

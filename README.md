@@ -1,16 +1,31 @@
-# React + Vite
+# Ada Roadmap
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Ada is a React/Vite app that generates learning roadmaps with Groq. The Node
+server keeps the Groq API key off the browser and serves the built frontend.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Copy `.env.example` to `.env` and set `GROQ_API_KEY` to your Groq API key.
+   Do not prefix it with `VITE_`; Vite variables with that prefix are exposed
+   in the browser bundle.
+2. Install dependencies with `npm install`.
+3. Run `npm start` in one terminal.
+4. Run `npm run dev` in another terminal and open the URL Vite prints.
 
-## React Compiler
+The Vite development server proxies `/api` requests to the Node server on port
+3000. The backend also serves the production build when running on Render.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Deploy to Render
 
-## Expanding the Oxlint configuration
+This repository includes a Render Blueprint in `render.yaml`. In Render, create
+a new Blueprint from the repository and enter your `GROQ_API_KEY` when prompted.
+Render builds the Vite app and starts the Node server in one web service.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+You can also create a Node Web Service manually with:
+
+- Build command: `npm install && npm run build`
+- Start command: `npm start`
+- Environment variable: `GROQ_API_KEY` (set its value in Render, not in source)
+
+The Groq endpoint is public, so consider adding request rate limiting and
+monitoring Groq usage before sharing the deployed app widely.
